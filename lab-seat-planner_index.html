@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>LabPlan — U Düzeni Oturma Planı</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #192437;
+      --muted: #748198;
+      --line: #e7ebf1;
+      --paper: #fff;
+      --canvas: #f4f6fa;
+      --blue: #4268e8;
+      --blue-dark: #3154cd;
+      --blue-soft: #edf1ff;
+      --green: #2a9b71;
+      --shadow: 0 16px 48px rgba(31, 48, 82, .08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #f5f7fb;
+      color: var(--ink);
+      font: 14px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    .app-shell { max-width: 1440px; margin: 0 auto; padding: 28px 36px 36px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px;
+      background: var(--blue); color: white; box-shadow: 0 7px 16px rgba(66,104,232,.23);
+    }
+    .brand-mark svg { width: 23px; height: 23px; }
+    .brand-name { font-size: 17px; font-weight: 750; letter-spacing: -.5px; }
+    .brand-caption { margin-top: 1px; color: var(--muted); font-size: 11px; }
+    .privacy-note { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
+    .privacy-note svg { color: var(--green); }
+
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 22px; }
+    .eyebrow { color: var(--blue); font-size: 11px; font-weight: 750; letter-spacing: 1.15px; text-transform: uppercase; }
+    h1 { margin: 5px 0 4px; font-size: clamp(25px, 3vw, 33px); line-height: 1.2; letter-spacing: -1.1px; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 13px; }
+    .capacity-chip {
+      display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px;
+      border: 1px solid #e3e8f4; border-radius: 24px; background: white; color: #43516a; font-size: 12px; font-weight: 650;
+    }
+    .capacity-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+
+    .workspace { display: grid; grid-template-columns: minmax(280px, 330px) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+    .panel { border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow); }
+    .roster-panel { display: flex; min-height: 690px; flex-direction: column; padding: 22px; }
+    .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; }
+    .panel-title { margin: 0; font-size: 16px; font-weight: 720; letter-spacing: -.25px; }
+    .panel-description { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .count-badge { padding: 4px 8px; border-radius: 8px; background: var(--blue-soft); color: var(--blue-dark); font-size: 11px; font-weight: 750; white-space: nowrap; }
+    .upload-zone {
+      display: flex; align-items: center; gap: 11px; margin-top: 20px; padding: 13px;
+      border: 1px dashed #cbd4e4; border-radius: 11px; background: #fbfcfe; transition: .18s ease;
+    }
+    .upload-zone:hover, .upload-zone.dragging { border-color: var(--blue); background: #f6f8ff; }
+    .upload-icon { display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 auto; border-radius: 10px; background: var(--blue-soft); color: var(--blue); }
+    .upload-copy { min-width: 0; flex: 1; }
+    .upload-copy strong { display: block; font-size: 12px; font-weight: 680; }
+    .upload-copy span { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+    .upload-button { padding: 7px 10px; border: 1px solid #e3e8f0; border-radius: 7px; background: white; color: #47546b; font-size: 11px; font-weight: 650; white-space: nowrap; }
+    .upload-button:hover { border-color: #b7c5f8; color: var(--blue-dark); }
+    #fileInput { display: none; }
+    .field-label { display: flex; justify-content: space-between; margin: 20px 0 7px; color: #48566c; font-size: 11px; font-weight: 700; }
+    .field-label span:last-child { color: #9aa4b4; font-weight: 500; }
+    textarea {
+      width: 100%; min-height: 260px; flex: 1; resize: vertical; padding: 12px 13px;
+      border: 1px solid var(--line); border-radius: 9px; outline: none; background: #fcfdff;
+      color: #2c394e; font-size: 12px; line-height: 1.9; tab-size: 2;
+    }
+    textarea:focus { border-color: #9aafff; box-shadow: 0 0 0 3px rgba(66,104,232,.09); }
+    .roster-footer { margin-top: 13px; color: var(--muted); font-size: 10px; }
+    .roster-actions { display: flex; gap: 8px; margin-top: 15px; }
+    .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 39px;
+      padding: 0 13px; border: 1px solid #e2e7ef; border-radius: 9px; background: white; color: #46536a;
+      font-size: 12px; font-weight: 660; transition: .15s ease;
+    }
+    .button:hover { border-color: #c8d2e3; background: #fbfcff; }
+    .button svg { width: 15px; height: 15px; }
+    .button-primary { border-color: var(--blue); background: var(--blue); color: white; }
+    .button-primary:hover { border-color: var(--blue-dark); background: var(--blue-dark); color: white; }
+    .roster-actions .button { flex: 1; }
+
+    .plan-panel { min-width: 0; overflow: hidden; }
+    .plan-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 19px 22px; border-bottom: 1px solid var(--line); }
+    .plan-toolbar .panel-description { margin-top: 3px; }
+    .toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .toolbar-actions .button { min-height: 36px; padding: 0 11px; font-size: 11px; }
+    .plan-details { display: grid; grid-template-columns: 1fr 180px; gap: 14px; padding: 14px 22px; border-bottom: 1px solid var(--line); background: #fff; }
+    .plan-details label { display: grid; gap: 5px; color: #647188; font-size: 10px; font-weight: 700; }
+    .plan-details input { width: 100%; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; outline: none; color: var(--ink); font: inherit; font-size: 12px; font-weight: 500; }
+    .plan-details input:focus { border-color: #9aafff; box-shadow: 0 0 0 3px rgba(66,104,232,.09); }
+    .plan-canvas { position: relative; padding: 20px 22px 18px; background-color: var(--canvas); background-image: radial-gradient(#dfe4ec .85px, transparent .85px); background-size: 18px 18px; }
+    .room-label { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 10px; color: #8390a3; font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; }
+    .room-label span:last-child { display: inline-flex; align-items: center; gap: 6px; font-weight: 550; letter-spacing: 0; text-transform: none; }
+    .room-label svg { width: 13px; height: 13px; color: #9ba6b7; }
+    #seatPlan { display: block; width: 100%; height: auto; overflow: visible; }
+    .svg-seat { fill: #fff; stroke: #dce3ee; stroke-width: 1.3; }
+    .svg-plan-school { fill: #192437; font-size: 27px; font-weight: 750; }
+    .svg-plan-class { fill: #52617a; font-size: 21px; font-weight: 650; }
+    .svg-seat-number { fill: #718099; font-size: 12px; font-weight: 750; }
+    .svg-seat-name { fill: #2b374b; font-size: 8.5px; font-weight: 650; }
+    .svg-seat-empty { fill: #a4afbd; font-size: 9px; font-weight: 500; }
+    .svg-device { fill: #e8edf5; stroke: #dde4ee; stroke-width: .8; }
+    .svg-room-line { fill: none; stroke: #d9e0ea; stroke-width: 1.2; stroke-dasharray: 4 5; }
+    .svg-desk { fill: #fff; stroke: #dce3ee; stroke-width: 1.1; }
+    .svg-desk-label { fill: #748198; font-size: 10px; font-weight: 650; }
+    .plan-legend { display: flex; align-items: center; justify-content: center; gap: 21px; padding: 15px 10px 2px; color: #8490a2; font-size: 10px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-swatch { width: 10px; height: 10px; border: 1px solid #dce3ee; border-radius: 3px; background: white; }
+    .status-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 10px 22px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+    .status-message { display: inline-flex; align-items: center; gap: 7px; }
+    .status-message::before { width: 6px; height: 6px; border-radius: 50%; background: var(--green); content: ""; }
+    .status-message.warning::before { background: #e9a43c; }
+    .autosave { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .autosave svg { width: 13px; height: 13px; color: var(--green); }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 5; padding: 12px 16px; border-radius: 10px; background: #202b3d; color: white; box-shadow: 0 10px 28px rgba(20,30,50,.2); font-size: 12px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 900px) {
+      .app-shell { padding: 22px 20px 28px; }
+      .workspace { grid-template-columns: minmax(250px, 310px) minmax(0, 1fr); gap: 14px; }
+      .roster-panel { padding: 18px; }
+      .plan-toolbar { align-items: flex-start; flex-direction: column; }
+      .toolbar-actions { width: 100%; }
+    }
+    @media (max-width: 700px) {
+      .app-shell { padding: 16px 14px 22px; }
+      .topbar { margin-bottom: 24px; }
+      .privacy-note { font-size: 0; gap: 0; }
+      .privacy-note svg { width: 19px; height: 19px; }
+      .page-heading { align-items: flex-start; gap: 12px; flex-direction: column; margin-bottom: 18px; }
+      .workspace { grid-template-columns: 1fr; }
+      .roster-panel { min-height: auto; }
+      textarea { min-height: 220px; flex: initial; }
+      .plan-toolbar { padding: 17px; }
+      .plan-details { grid-template-columns: 1fr; gap: 10px; padding: 12px 17px; }
+      .plan-canvas { padding: 14px 10px 13px; }
+      .status-line { padding: 10px 14px; }
+      .toolbar-actions .button { flex: 1; }
+    }
+    @media print {
+      body { background: white; }
+      .app-shell { max-width: none; padding: 0; }
+      .topbar, .page-heading, .roster-panel, .toolbar-actions, .plan-details, .status-line { display: none !important; }
+      .workspace { display: block; }
+      .plan-panel { border: 0; box-shadow: none; }
+      .plan-toolbar { padding: 0 0 12px; border: 0; }
+      .plan-canvas { padding: 10px; background: white; }
+      .room-label { margin-top: 0; }
+      .plan-legend { padding-top: 12px; }
+      #seatPlan { max-height: 82vh; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5v14M19 5v14M5 5h14M8 9h3v3H8zM13 9h3v3h-3zM8 14h3v3H8zM13 14h3v3h-3z"/></svg>
+        </div>
+        <div><div class="brand-name">LabPlan</div><div class="brand-caption">Sınıf oturma planı</div></div>
+      </div>
+      <div class="privacy-note">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg>
+        Verileriniz bu cihazda saklanır
+      </div>
+    </header>
+
+    <section class="page-heading" aria-labelledby="pageTitle">
+      <div>
+        <div class="eyebrow">Bilgisayar laboratuvarı</div>
+        <h1 id="pageTitle">Oturma planını oluştur</h1>
+        <p class="subtitle">Öğrenci listenizi ekleyin, U düzenindeki planınız hazır olsun.</p>
+      </div>
+      <div class="capacity-chip"><span class="capacity-dot"></span><span id="capacityText">15 kişilik sınıf</span></div>
+    </section>
+
+    <section class="workspace">
+      <aside class="panel roster-panel" aria-labelledby="rosterTitle">
+        <div class="panel-heading">
+          <div>
+            <h2 class="panel-title" id="rosterTitle">Öğrenci listesi</h2>
+            <p class="panel-description">İsimleri düzenleyin veya Excel'den aktarın.</p>
+          </div>
+          <span class="count-badge" id="studentCount">15 öğrenci</span>
+        </div>
+
+        <div class="upload-zone" id="dropZone">
+          <div class="upload-icon" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M20 16.5v2A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-2"/></svg>
+          </div>
+          <div class="upload-copy"><strong>Excel dosyası yükle</strong><span>.xlsx veya .csv</span></div>
+          <button type="button" class="upload-button" id="browseButton">Dosya seç</button>
+          <input type="file" id="fileInput" accept=".xlsx,.csv">
+        </div>
+
+        <label class="field-label" for="studentNames"><span>ÖĞRENCİ ADLARI</span><span>Her satıra bir isim</span></label>
+        <textarea id="studentNames" spellcheck="false" aria-label="Öğrenci adları, her satıra bir isim"></textarea>
+        <div class="roster-footer">Excel dosyanızda isimleri ilk sütuna yazmanız yeterli.</div>
+        <div class="roster-actions">
+          <button type="button" class="button" id="sampleButton">Örnek liste</button>
+          <button type="button" class="button button-primary" id="shuffleButton">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M4 20 20 7M4 4l5 5m4 6 3 3h4"/></svg>
+            Karıştır
+          </button>
+        </div>
+      </aside>
+
+      <section class="panel plan-panel" aria-labelledby="planTitle">
+        <div class="plan-toolbar">
+          <div>
+            <h2 class="panel-title" id="planTitle">Laboratuvar planı</h2>
+            <p class="panel-description">U düzeni · Bilgisayarlar öğrencilere dönük</p>
+          </div>
+          <div class="toolbar-actions">
+            <button type="button" class="button" id="downloadButton">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 17v3h14v-3"/></svg>
+              Görseli indir
+            </button>
+            <button type="button" class="button button-primary" id="printButton">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg>
+              Yazdır
+            </button>
+          </div>
+        </div>
+        <div class="plan-details">
+          <label for="schoolName">OKUL ADI
+            <input id="schoolName" type="text" maxlength="100" placeholder="Örn. Atatürk Ortaokulu" autocomplete="organization">
+          </label>
+          <label for="className">SINIF ADI
+            <input id="className" type="text" maxlength="40" placeholder="Örn. 8-A">
+          </label>
+        </div>
+        <div class="plan-canvas">
+          <div class="room-label">
+            <span>Bilgisayar laboratuvarı</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16M20 4v16M4 4h16"/></svg> Ön taraf</span>
+          </div>
+          <svg id="seatPlan" viewBox="0 0 900 690" role="img" aria-label="15 kişilik U düzeni oturma planı"></svg>
+          <div class="plan-legend">
+            <span class="legend-item"><span class="legend-swatch"></span>Öğrenci bilgisayarı</span>
+          </div>
+        </div>
+        <div class="status-line">
+          <span class="status-message" id="statusMessage" role="status">Oturma planı güncel.</span>
+          <span class="autosave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>Otomatik kaydedildi</span>
+        </div>
+      </section>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "labplan-student-names-v1";
+      const DETAILS_STORAGE_KEY = "labplan-school-class-v1";
+      const SAMPLE_NAMES = Array.from({ length: 15 }, (_, index) => `Öğrenci ${String(index + 1).padStart(2, "0")}`);
+      const textarea = document.getElementById("studentNames");
+      const schoolNameInput = document.getElementById("schoolName");
+      const classNameInput = document.getElementById("className");
+      const svg = document.getElementById("seatPlan");
+      const countBadge = document.getElementById("studentCount");
+      const capacityText = document.getElementById("capacityText");
+      const statusMessage = document.getElementById("statusMessage");
+      const fileInput = document.getElementById("fileInput");
+      const dropZone = document.getElementById("dropZone");
+      const toast = document.getElementById("toast");
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      let toastTimer;
+
+      function currentNames() {
+        return textarea.value.split(/\r?\n/).map((name) => name.trim()).filter(Boolean);
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => toast.classList.remove("show"), 2800);
+      }
+
+      function svgElement(tag, attributes = {}, text = "") {
+        const element = document.createElementNS(SVG_NS, tag);
+        Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+        if (text) element.textContent = text;
+        return element;
+      }
+
+      function wrapName(name, maxLength = 14) {
+        const words = name.trim().split(/\s+/).flatMap((word) => {
+          const chunks = word.match(new RegExp(`.{1,${maxLength}}`, "gu"));
+          return chunks || [];
+        });
+        const lines = [];
+        for (const word of words) {
+          const lastLine = lines.length - 1;
+          if (lastLine >= 0 && `${lines[lastLine]} ${word}`.length <= maxLength) {
+            lines[lastLine] += ` ${word}`;
+          } else {
+            lines.push(word);
+          }
+        }
+        if (lines.length > 2) {
+          lines.length = 2;
+          lines[1] = `${lines[1].slice(0, maxLength - 1)}…`;
+        }
+        return lines;
+      }
+
+      function render() {
+        const names = currentNames();
+        const seats = Array.from({ length: 15 }, (_, index) => names[index] || "");
+        svg.replaceChildren();
+        const schoolName = schoolNameInput.value.trim();
+        const className = classNameInput.value.trim();
+        const heading = svgElement("g", { "aria-hidden": "true" });
+        svg.append(heading);
+        if (schoolName) {
+          const schoolText = svgElement("text", { x: 450, y: 38, "text-anchor": "middle", class: "svg-plan-school" }, schoolName);
+          heading.append(schoolText);
+          const schoolWidth = schoolText.getComputedTextLength();
+          if (schoolWidth > 840) schoolText.setAttribute("textLength", "840");
+        }
+        if (className) {
+          const classText = svgElement("text", { x: 450, y: schoolName ? 69 : 45, "text-anchor": "middle", class: "svg-plan-class" }, className);
+          heading.append(classText);
+        }
+        svg.setAttribute("aria-label", `${schoolName ? `${schoolName}, ` : ""}${className ? `${className}, ` : ""}15 kişilik U düzeni oturma planı; ${names.length} öğrenci yerleştirildi`);
+        svg.append(svgElement("path", { d: "M105 88v500h690V88", class: "svg-room-line" }));
+
+        const positions = [];
+        for (let row = 4; row >= 0; row -= 1) {
+          positions.push({ x: 76, y: 199 + row * 88, index: 4 - row });
+        }
+        for (let column = 0; column < 5; column += 1) {
+          positions.push({ x: 136 + column * 132, y: 111, index: 5 + column });
+        }
+        for (let row = 0; row < 5; row += 1) {
+          positions.push({ x: 696, y: 199 + row * 88, index: 10 + row });
+        }
+
+        positions.forEach(({ x, y, index }) => {
+          const seat = svgElement("g", { transform: `translate(${x} ${y})` });
+          seat.append(
+            svgElement("rect", { x: 0, y: 0, width: 96, height: 68, rx: 9, class: "svg-seat" }),
+            svgElement("text", { x: 48, y: 15, "text-anchor": "middle", class: "svg-seat-number" }, String(index + 1).padStart(2, "0"))
+          );
+          const device = svgElement("g");
+          device.append(
+            svgElement("rect", { x: 8, y: 18, width: 80, height: 38, rx: 4, class: "svg-device" }),
+            svgElement("rect", { x: 12, y: 22, width: 72, height: 27, rx: 2, fill: "#fff" }),
+            svgElement("path", { d: "M41 56h14M48 54v2M39 59h18", stroke: "#d5dce7", "stroke-width": 1.2, "stroke-linecap": "round" })
+          );
+          const nameText = svgElement("text", {
+            x: 48,
+            y: 38,
+            "text-anchor": "middle",
+            class: seats[index] ? "svg-seat-name" : "svg-seat-empty"
+          });
+          const name = seats[index];
+          const lines = name ? wrapName(name) : ["Boş"];
+          if (lines.length === 2) {
+            nameText.setAttribute("y", "33");
+            lines.forEach((line, lineIndex) => {
+              nameText.append(svgElement("tspan", { x: 48, dy: lineIndex === 0 ? 0 : 11 }, line));
+            });
+          } else {
+            nameText.textContent = lines[0];
+          }
+          seat.append(device, nameText);
+          svg.append(seat);
+        });
+
+        svg.append(
+          svgElement("rect", { x: 367, y: 632, width: 166, height: 38, rx: 8, class: "svg-desk" }),
+          svgElement("circle", { cx: 387, cy: 651, r: 4, fill: "#dce3ee" }),
+          svgElement("circle", { cx: 513, cy: 651, r: 4, fill: "#dce3ee" }),
+          svgElement("text", { x: 450, y: 655, "text-anchor": "middle", class: "svg-desk-label" }, "ÖĞRETMEN MASASI")
+        );
+
+        const countLabel = `${names.length} öğrenci`;
+        countBadge.textContent = countLabel;
+        capacityText.textContent = `${names.length} / 15 öğrenci`;
+        statusMessage.textContent = names.length > 15
+          ? `15 koltuk var; ${names.length - 15} öğrenci plana sığmıyor.`
+          : names.length < 15
+            ? `${15 - names.length} boş koltuk var.`
+            : "Oturma planı güncel.";
+        statusMessage.classList.toggle("warning", names.length !== 15);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(names));
+          localStorage.setItem(DETAILS_STORAGE_KEY, JSON.stringify({ schoolName, className }));
+        } catch (error) {
+          statusMessage.textContent = "Tarayıcı depolama alanına kaydedilemedi.";
+          statusMessage.classList.add("warning");
+        }
+      }
+
+      function setNames(names) {
+        textarea.value = names.join("\n");
+        render();
+      }
+
+      function normalizeHeader(value) {
+        return String(value || "").trim().toLocaleLowerCase("tr-TR").replaceAll("ı", "i");
+      }
+
+      function parseCsv(text) {
+        const rows = [];
+        let row = [];
+        let value = "";
+        let quoted = false;
+        const input = text.replace(/^\uFEFF/, "");
+        for (let index = 0; index < input.length; index += 1) {
+          const character = input[index];
+          if (quoted) {
+            if (character === '"' && input[index + 1] === '"') {
+              value += '"';
+              index += 1;
+            } else if (character === '"') {
+              quoted = false;
+            } else {
+              value += character;
+            }
+          } else if (character === '"') {
+            quoted = true;
+          } else if (character === ",") {
+            row.push(value);
+            value = "";
+          } else if (character === "\n" || character === "\r") {
+            if (character === "\r" && input[index + 1] === "\n") index += 1;
+            row.push(value);
+            rows.push(row);
+            row = [];
+            value = "";
+          } else {
+            value += character;
+          }
+        }
+        if (value || row.length) {
+          row.push(value);
+          rows.push(row);
+        }
+        return rows;
+      }
+
+      async function unzipEntries(buffer) {
+        const bytes = new Uint8Array(buffer);
+        const view = new DataView(buffer);
+        let endOffset = -1;
+        for (let offset = bytes.length - 22; offset >= Math.max(0, bytes.length - 65557); offset -= 1) {
+          if (view.getUint32(offset, true) === 0x06054b50) {
+            endOffset = offset;
+            break;
+          }
+        }
+        if (endOffset < 0) throw new Error("Excel dosyasının .xlsx biçimi geçersiz.");
+        const entries = new Map();
+        const entryCount = view.getUint16(endOffset + 10, true);
+        let cursor = view.getUint32(endOffset + 16, true);
+        const decoder = new TextDecoder();
+        for (let index = 0; index < entryCount; index += 1) {
+          if (view.getUint32(cursor, true) !== 0x02014b50) throw new Error("Excel dosyası okunamadı.");
+          const method = view.getUint16(cursor + 10, true);
+          const compressedSize = view.getUint32(cursor + 20, true);
+          const nameLength = view.getUint16(cursor + 28, true);
+          const extraLength = view.getUint16(cursor + 30, true);
+          const commentLength = view.getUint16(cursor + 32, true);
+          const localOffset = view.getUint32(cursor + 42, true);
+          const name = decoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));
+          const localNameLength = view.getUint16(localOffset + 26, true);
+          const localExtraLength = view.getUint16(localOffset + 28, true);
+          const dataOffset = localOffset + 30 + localNameLength + localExtraLength;
+          const compressed = bytes.slice(dataOffset, dataOffset + compressedSize);
+          let contents;
+          if (method === 0) {
+            contents = compressed;
+          } else if (method === 8) {
+            contents = new Uint8Array(await new Response(
+              new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"))
+            ).arrayBuffer());
+          } else {
+            throw new Error("Bu Excel dosyasının sıkıştırma biçimi desteklenmiyor.");
+          }
+          entries.set(name, contents);
+          cursor += 46 + nameLength + extraLength + commentLength;
+        }
+        return entries;
+      }
+
+      function parseXml(bytes, description) {
+        const document = new DOMParser().parseFromString(new TextDecoder().decode(bytes), "application/xml");
+        if (document.querySelector("parsererror")) throw new Error(`${description} okunamadı.`);
+        return document;
+      }
+
+      function normalizeZipPath(path) {
+        const parts = [];
+        path.split("/").forEach((part) => {
+          if (!part || part === ".") return;
+          if (part === "..") parts.pop();
+          else parts.push(part);
+        });
+        return parts.join("/");
+      }
+
+      async function readXlsxRows(buffer) {
+        const entries = await unzipEntries(buffer);
+        const workbookBytes = entries.get("xl/workbook.xml");
+        const relationsBytes = entries.get("xl/_rels/workbook.xml.rels");
+        if (!workbookBytes || !relationsBytes) throw new Error("Excel çalışma sayfası bulunamadı.");
+        const workbook = parseXml(workbookBytes, "Çalışma kitabı");
+        const relationships = parseXml(relationsBytes, "Çalışma kitabı bağlantıları");
+        const firstSheet = workbook.getElementsByTagNameNS("*", "sheet")[0];
+        if (!firstSheet) throw new Error("Excel dosyasında çalışma sayfası bulunamadı.");
+        const relationshipId = firstSheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id")
+          || firstSheet.getAttribute("r:id");
+        const relationship = Array.from(relationships.getElementsByTagNameNS("*", "Relationship"))
+          .find((item) => item.getAttribute("Id") === relationshipId);
+        if (!relationship) throw new Error("Excel çalışma sayfası bağlantısı bulunamadı.");
+        const target = relationship.getAttribute("Target");
+        const sheetPath = target.startsWith("/")
+          ? normalizeZipPath(target)
+          : normalizeZipPath(`xl/${target}`);
+        const sheetBytes = entries.get(sheetPath);
+        if (!sheetBytes) throw new Error("İlk Excel çalışma sayfası okunamadı.");
+
+        const sharedBytes = entries.get("xl/sharedStrings.xml");
+        const sharedStrings = sharedBytes
+          ? Array.from(parseXml(sharedBytes, "Hücre metinleri").getElementsByTagNameNS("*", "si"))
+            .map((item) => Array.from(item.getElementsByTagNameNS("*", "t")).map((text) => text.textContent).join(""))
+          : [];
+        const sheet = parseXml(sheetBytes, "Çalışma sayfası");
+        const rows = [];
+        for (const rowElement of Array.from(sheet.getElementsByTagNameNS("*", "row"))) {
+          const values = [];
+          for (const cell of Array.from(rowElement.children).filter((child) => child.localName === "c")) {
+            const reference = cell.getAttribute("r") || "";
+            const letters = reference.match(/[A-Z]+/i)?.[0] || "A";
+            let column = 0;
+            for (const letter of letters.toUpperCase()) column = column * 26 + letter.charCodeAt(0) - 64;
+            column -= 1;
+            const type = cell.getAttribute("t");
+            let value = cell.getElementsByTagNameNS("*", "v")[0]?.textContent || "";
+            if (type === "s" && value !== "") value = sharedStrings[Number(value)] ?? "";
+            else if (type === "inlineStr") {
+              value = Array.from(cell.getElementsByTagNameNS("*", "t")).map((text) => text.textContent).join("");
+            } else if (type === "b") value = value === "1" ? "TRUE" : "FALSE";
+            values[column] = value;
+          }
+          rows.push(values.map((value) => value ?? ""));
+        }
+        return rows;
+      }
+
+      function namesFromRows(rows) {
+        const nonEmptyRows = rows.filter((row) => row.some((cell) => String(cell ?? "").trim()));
+        if (!nonEmptyRows.length) return [];
+        const firstRow = nonEmptyRows[0].map((cell) => normalizeHeader(cell));
+        const nameHeaders = ["ad soyad", "adsoyad", "öğrenci adı", "ogrenci adi", "isim", "ad", "öğrenci", "ogrenci", "name", "student"];
+        let column = firstRow.findIndex((cell) => nameHeaders.includes(cell));
+        let start = 0;
+        if (column >= 0) start = 1;
+        else {
+          column = nonEmptyRows[0].findIndex((cell) => String(cell ?? "").trim());
+        }
+        return nonEmptyRows.slice(start).map((row) => String(row[column] ?? "").trim()).filter(Boolean);
+      }
+
+      async function importFile(file) {
+        if (!file) return;
+        const extension = file.name.split(".").pop().toLowerCase();
+        if (!["xlsx", "csv"].includes(extension)) {
+          showToast("Lütfen .xlsx veya .csv dosyası seçin.");
+          return;
+        }
+        try {
+          const bytes = await file.arrayBuffer();
+          const rows = extension === "csv"
+            ? parseCsv(new TextDecoder().decode(bytes))
+            : await readXlsxRows(bytes);
+          const names = namesFromRows(rows);
+          if (!names.length) {
+            showToast("Dosyada aktarılacak isim bulunamadı.");
+            return;
+          }
+          setNames(names);
+          showToast(`${names.length} isim listeye aktarıldı.`);
+        } catch (error) {
+          console.error("Dosya okunamadı:", error);
+          showToast(error.message || "Dosya okunamadı. Dosya biçimini kontrol edin.");
+        } finally {
+          fileInput.value = "";
+        }
+      }
+
+      function downloadSvg() {
+        const clone = svg.cloneNode(true);
+        clone.setAttribute("xmlns", SVG_NS);
+        clone.setAttribute("width", "1200");
+        clone.setAttribute("height", "920");
+        const styles = svgElement("style", {}, ".svg-plan-school{fill:#192437;font-size:27px;font-weight:750}.svg-plan-class{fill:#52617a;font-size:21px;font-weight:650}.svg-seat{fill:#fff;stroke:#dce3ee;stroke-width:1.3}.svg-seat-number{fill:#718099;font-size:12px;font-weight:750;text-anchor:middle}.svg-seat-name{fill:#2b374b;font-size:8.5px;font-weight:650}.svg-seat-empty{fill:#a4afbd;font-size:9px;font-weight:500}.svg-device{fill:#e8edf5;stroke:#dde4ee;stroke-width:.8}.svg-room-line{fill:none;stroke:#d9e0ea;stroke-width:1.2;stroke-dasharray:4 5}.svg-desk{fill:#fff;stroke:#dce3ee;stroke-width:1.1}.svg-desk-label{fill:#748198;font-size:10px;font-weight:650}");
+        clone.insertBefore(styles, clone.firstChild);
+        const serialized = new XMLSerializer().serializeToString(clone);
+        const blob = new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n${serialized}`], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "laboratuvar-oturma-plani.svg";
+        link.click();
+        URL.revokeObjectURL(url);
+        showToast("Oturma planı SVG görseli indirildi.");
+      }
+
+      document.getElementById("browseButton").addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", (event) => importFile(event.target.files[0]));
+      textarea.addEventListener("input", render);
+      schoolNameInput.addEventListener("input", render);
+      classNameInput.addEventListener("input", render);
+      document.getElementById("sampleButton").addEventListener("click", () => {
+        setNames(SAMPLE_NAMES);
+        showToast("15 kişilik örnek liste yüklendi.");
+      });
+      document.getElementById("shuffleButton").addEventListener("click", () => {
+        const names = currentNames();
+        for (let index = names.length - 1; index > 0; index -= 1) {
+          const randomIndex = Math.floor(Math.random() * (index + 1));
+          [names[index], names[randomIndex]] = [names[randomIndex], names[index]];
+        }
+        setNames(names);
+        showToast("Öğrencilerin oturma sırası karıştırıldı.");
+      });
+      document.getElementById("downloadButton").addEventListener("click", downloadSvg);
+      document.getElementById("printButton").addEventListener("click", () => window.print());
+      dropZone.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        dropZone.classList.add("dragging");
+      });
+      dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragging"));
+      dropZone.addEventListener("drop", (event) => {
+        event.preventDefault();
+        dropZone.classList.remove("dragging");
+        importFile(event.dataTransfer.files[0]);
+      });
+
+      let initialNames = SAMPLE_NAMES;
+      try {
+        const savedNames = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (Array.isArray(savedNames)) initialNames = savedNames.filter((name) => typeof name === "string");
+      } catch (error) {
+        console.warn("Kaydedilmiş liste okunamadı; örnek liste kullanılacak.", error);
+      }
+      try {
+        const savedDetails = JSON.parse(localStorage.getItem(DETAILS_STORAGE_KEY) || "null");
+        if (savedDetails && typeof savedDetails === "object") {
+          schoolNameInput.value = typeof savedDetails.schoolName === "string" ? savedDetails.schoolName : "";
+          classNameInput.value = typeof savedDetails.className === "string" ? savedDetails.className : "";
+        }
+      } catch (error) {
+        console.warn("Kaydedilmiş okul/sınıf bilgileri okunamadı.", error);
+      }
+      setNames(initialNames);
+    })();
+  </script>
+</body>
+</html>
